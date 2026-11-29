@@ -292,39 +292,37 @@ class AudioServiceMpris extends AudioServicePlatform {
     _eventsSub?.cancel();
     _eventsSub = _mpris.events.listen((event) {
       if (_handlerCallbacks == null) return;
+      final AudioHandlerCallbacks cb = _handlerCallbacks!;
 
       switch (event.type) {
         case _MprisEventType.controlPlay:
-          _handlerCallbacks!.play(const PlayRequest());
+          cb.play(const PlayRequest());
         case _MprisEventType.controlPause:
-          _handlerCallbacks!.pause(const PauseRequest());
+          cb.pause(const PauseRequest());
         case _MprisEventType.controlNext:
-          _handlerCallbacks!.skipToNext(const SkipToNextRequest());
+          cb.skipToNext(const SkipToNextRequest());
         case _MprisEventType.controlPrevious:
-          _handlerCallbacks!.skipToPrevious(const SkipToPreviousRequest());
+          cb.skipToPrevious(const SkipToPreviousRequest());
         case _MprisEventType.controlPlayPause:
-          _isPlaying
-              ? _handlerCallbacks!.pause(const PauseRequest())
-              : _handlerCallbacks!.play(const PlayRequest());
+          _isPlaying ? cb.pause(const PauseRequest()) : cb.play(const PlayRequest());
         case _MprisEventType.controlStop:
-          _handlerCallbacks!.stop(const StopRequest());
+          cb.stop(const StopRequest());
         case _MprisEventType.position:
-          _handlerCallbacks!.seek(SeekRequest(position: event.value as Duration));
+          cb.seek(SeekRequest(position: event.value as Duration));
         case _MprisEventType.openUri:
-          _handlerCallbacks!.playFromUri(PlayFromUriRequest(uri: event.value as Uri));
+          cb.playFromUri(PlayFromUriRequest(uri: event.value as Uri));
         case _MprisEventType.seek:
           final offset = event.value as Duration;
           Duration newPosition = _mpris.position + offset;
           Duration? length = _mpris.metadata.length;
 
-          if(length != null && newPosition > length) {
+          if (length != null && newPosition > length) {
             newPosition = length;
-          }
-          else if(newPosition.isNegative) {
+          } else if (newPosition.isNegative) {
             newPosition = Duration.zero;
           }
 
-          _handlerCallbacks!.seek(SeekRequest(position: newPosition));
+          cb.seek(SeekRequest(position: newPosition));
       }
     });
   }
@@ -333,36 +331,34 @@ class AudioServiceMpris extends AudioServicePlatform {
     _propertiesSub?.cancel();
     _propertiesSub = _mpris.propertyEvents.listen((event) {
       if (_handlerCallbacks == null) return;
+      final AudioHandlerCallbacks cb = _handlerCallbacks!;
 
       switch (event.name) {
         case 'Shuffle':
           final value = event.value as bool;
           final modeMessage =
               value ? AudioServiceShuffleModeMessage.all : AudioServiceShuffleModeMessage.none;
-          final request = SetShuffleModeRequest(shuffleMode: modeMessage);
-          _handlerCallbacks!.setShuffleMode(request);
+          cb.setShuffleMode(SetShuffleModeRequest(shuffleMode: modeMessage));
         case 'Rate':
           final value = event.value as double;
-          final request = SetSpeedRequest(speed: value);
-          _handlerCallbacks!.setSpeed(request);
+          cb.setSpeed(SetSpeedRequest(speed: value));
         case 'LoopStatus':
           final value = event.value as String;
           final repeatMode = _loopStatuses[value] ?? AudioServiceRepeatModeMessage.none;
-          final request = SetRepeatModeRequest(repeatMode: repeatMode);
-          _handlerCallbacks!.setRepeatMode(request);
+          cb.setRepeatMode(SetRepeatModeRequest(repeatMode: repeatMode));
         case 'PlaybackStatus':
           final value = event.value as String;
           if (value == 'Playing') {
-            _handlerCallbacks!.play(const PlayRequest());
+            cb.play(const PlayRequest());
           } else if (value == 'Paused') {
-            _handlerCallbacks!.pause(const PauseRequest());
+            cb.pause(const PauseRequest());
           } else if (value == 'Stopped') {
-            _handlerCallbacks!.stop(const StopRequest());
+            cb.stop(const StopRequest());
           }
         case 'Volume':
           final value = event.value as double;
           final req = CustomActionRequest(name: 'dbusVolume', extras: {'value': value});
-          _handlerCallbacks!.customAction(req);
+          cb.customAction(req);
       }
     });
   }
@@ -372,9 +368,9 @@ class AudioServiceMpris extends AudioServicePlatform {
     _methodsSub = _mpris.methodEvents.listen((method) {
       switch (method) {
         case _MprisMethod.quit:
-          if (_defaults.onQuitRequest != null) _defaults.onQuitRequest!.call();
+          _defaults.onQuitRequest?.call();
         case _MprisMethod.raise:
-          if (_defaults.onRaiseRequest != null) _defaults.onRaiseRequest!.call();
+          _defaults.onRaiseRequest?.call();
       }
     });
   }
