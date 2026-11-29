@@ -22,6 +22,9 @@ class AudioServiceMpris extends AudioServicePlatform {
   bool _isRegistered = false;
   String? _serviceName;
   String? _trackId;
+  StreamSubscription<_MprisEvent>? _eventsSub;
+  StreamSubscription<_PropertyEvent>? _propertiesSub;
+  StreamSubscription<_MprisMethod>? _methodsSub;
 
   static void registerWith() {
     AudioServicePlatform.instance = AudioServiceMpris();
@@ -249,6 +252,15 @@ class AudioServiceMpris extends AudioServicePlatform {
     _mpris.playbackState = 'Stopped';
     _mpris.metadata = _Metadata();
     await _unregisterIfNeeded();
+
+    _eventsSub?.cancel();
+    _eventsSub = null;
+
+    _propertiesSub?.cancel();
+    _propertiesSub = null;
+
+    _methodsSub?.cancel();
+    _methodsSub = null;
   }
 
   Future<void> _registerIfNeeded() async {
@@ -277,7 +289,8 @@ class AudioServiceMpris extends AudioServicePlatform {
   };
 
   void _listenToEvents() {
-    _mpris.events.listen((event) {
+    _eventsSub?.cancel();
+    _eventsSub = _mpris.events.listen((event) {
       if (_handlerCallbacks == null) return;
 
       switch (event.type) {
@@ -317,7 +330,8 @@ class AudioServiceMpris extends AudioServicePlatform {
   }
 
   void _listenToPropertyChanges() {
-    _mpris.propertyEvents.listen((event) {
+    _propertiesSub?.cancel();
+    _propertiesSub = _mpris.propertyEvents.listen((event) {
       if (_handlerCallbacks == null) return;
 
       switch (event.name) {
@@ -354,7 +368,8 @@ class AudioServiceMpris extends AudioServicePlatform {
   }
 
   void _listenToMethodEvents() {
-    _mpris.methodEvents.listen((method) {
+    _methodsSub?.cancel();
+    _methodsSub = _mpris.methodEvents.listen((method) {
       switch (method) {
         case _MprisMethod.quit:
           if (_defaults.onQuitRequest != null) _defaults.onQuitRequest!.call();
